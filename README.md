@@ -150,19 +150,36 @@ Set `NVIDIA_GPU_ID` to the GPU index reported by `nvidia-smi`; this is normally 
 
 On a multi-GPU host the NVIDIA container runtime exposes the selected GPU
 under its *host minor number* — GPU index `1` appears as `/dev/nvidia1`,
-**not** `/dev/nvidia0`. Sunshine's NVENC encoder probe can bind to the wrong
-node and fail with `OpenEncodeSessionEx failed: unsupported device`, silently
-falling back to software x264. If that happens, check which node the runtime
-gave the container and confirm NVENC works against it:
+**not** `/dev/nvidia0`.
+
+NVENC has a quirk on multi-GPU hosts: `h264_nvenc` will only open an encode
+session when **every** GPU's device nodes are visible inside the container.
+Exposing only `/dev/nvidia1` (the encode GPU) fails with:
+
+```
+[h264_nvenc] OpenEncodeSessionEx failed: unsupported device (2)
+No capable devices found
+```
+
+The NVIDIA container-runtime injection alone is not enough — the fix is to
+bind-mount **all** GPU device nodes (`/dev/nvidia0`, `/dev/nvidia1`,
+`/dev/nvidiactl`, `/dev/nvidia-uvm`, `/dev/nvidia-uvm-tools`,
+`/dev/nvidia-modeset`) into the container while still pinning the *choice* of
+encode GPU with `NVIDIA_VISIBLE_DEVICES` / `CUDA_VISIBLE_DEVICES`. This is
+what `compose.yaml` does: it lists every GPU node under `devices:` and relies
+on the environment variables to keep encoding on the selected GPU.
+
+Confirm hardware encoding is actually in use (not a silent x264 fallback):
 
 ```bash
-# node the runtime created for the container
-docker exec headless-sunshine-steam ls /dev/nvidia[0-9]*
-
 # hardware encoding active?
 docker logs headless-sunshine-steam 2>&1 | grep -i "Found H.264 encoder"
 # expect: Found H.264 encoder: h264_nvenc [nvenc]
 ```
+
+If Sunshine ever logs an x264/`software` encoder instead, re-check that all GPU
+nodes are mounted and that `NVIDIA_VISIBLE_DEVICES` matches the intended GPU
+index from `nvidia-smi`.
 
 You can find the host IP with, for example:
 
