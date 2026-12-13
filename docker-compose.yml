@@ -2,7 +2,7 @@ services:
   sunshine-steam:
     build:
       context: .
-    image: headless-sunshine-steam:local
+    image: jnawx/headless-sunshine-steam:local
     container_name: headless-sunshine-steam
     restart: unless-stopped
     network_mode: host
@@ -11,7 +11,7 @@ services:
     shm_size: "4gb"
 
     environment:
-      SUNSHINE_CORS_ORIGIN: ${SUNSHINE_CORS_ORIGIN}
+      SUNSHINE_CORS_ORIGIN: ${SUNSHINE_CORS_ORIGIN:-https://192.168.1.3:47990}
       NVIDIA_VISIBLE_DEVICES: "${NVIDIA_GPU_ID}"
       NVIDIA_DRIVER_CAPABILITIES: all
 
@@ -32,23 +32,13 @@ services:
     volumes:
       - /dev/input:/dev/input
       - /run/udev:/run/udev:ro
-      - ./data:/home/gamer
-      - "${GAMES_DIR:-./data/games}:/games"
+      - ${DATA_DIR:-/mnt/data/cloud-gaming}/home:/home/gamer
+      - ${GAMES_DIR:-/mnt/data/cloud-gaming/games}:/games
 
-      # Host NVIDIA NGX loader DLLs (nvngx.dll, _nvngx.dll). Proton copies
-      # these from next to the host libGLX_nvidia into every prefix, but the
-      # toolkit does not expose that subdir inside the container, so Proton
-      # silently skips it and DX games hide DLSS. The entrypoint seeds
-      # prefixes from here at boot (scripts/seed-proton-ngx.sh). If your
-      # driver keeps them elsewhere, point NVIDIA_WINE_DIR there
-      # (dpkg -L libnvidia-gl | grep 'nvidia/wine'); an empty dir disables
-      # seeding. Requires the source to exist: mkdir -p it if unsure.
-      - "${NVIDIA_WINE_DIR:-/usr/lib/x86_64-linux-gnu/nvidia/wine}:/run/host-nvidia-wine:ro"
-
-      # DLSS Bridge installation
-      - /home/metsamir/.local/bin/dlss-bridge:/home/gamer/.local/bin/dlss-bridge:ro
-      - /home/metsamir/.local/libexec/dlss-bridge:/home/gamer/.local/libexec/dlss-bridge:ro
-      - /home/metsamir/.local/state/dlss-bridge:/home/gamer/.local/state/dlss-bridge
+      # Host NVIDIA NGX loader DLLs (nvngx.dll, _nvngx.dll) seeded into
+      # Proton prefixes at boot so DX games can use DLSS. Find yours with
+      # dpkg -L libnvidia-gl | grep 'nvidia/wine'; empty dir disables seeding.
+      - ${NVIDIA_WINE_DIR:-/usr/lib/x86_64-linux-gnu/nvidia/wine}:/run/host-nvidia-wine:ro
 
     device_cgroup_rules:
       - "c 13:* rwm"
@@ -60,4 +50,3 @@ services:
     security_opt:
       - seccomp=unconfined
       - apparmor=unconfined
-

@@ -1,5 +1,12 @@
 # headless-sunshine-steam-docker
 
+> **nawxserver fork notes:** This fork is deployed on `nawxserver` (192.168.1.3)
+> as the Komodo stack `cloud-gaming`. Data lives under `/mnt/data/cloud-gaming`
+> (`home/` for persistent state, `games/` for the library). The container is
+> pinned to the RTX 3060 via `NVIDIA_GPU_ID` (see `.env.example`). Deployed via
+> Komodo with `run_build: true`; host networking, so streaming ports are
+> exposed directly on the LAN (no Traefik for the stream itself).
+
 A Dockerized, headless Linux Sunshine and Steam host built around:
 
 - [Sunshine](https://github.com/LizardByte/Sunshine) — hosts and streams the desktop and games
@@ -129,13 +136,13 @@ Set the Sunshine Web UI origin to the LAN address you will use to access Sunshin
 Example:
 
 ```dotenv
-SUNSHINE_CORS_ORIGIN=https://192.168.1.100:47990
+SUNSHINE_CORS_ORIGIN=https://192.168.1.3:47990
 NVIDIA_GPU_ID=0
 # Optional: host directory for the game libraries (default: ./data/games)
 GAMES_DIR=./data/games
 ```
 
-Replace `192.168.1.100` with the IP address of your Docker host.
+Replace `192.168.1.3` with the IP address of your Docker host.
 
 Set `NVIDIA_GPU_ID` to the GPU index reported by `nvidia-smi`; this is normally `0` on a single-GPU server.
 
@@ -212,7 +219,7 @@ Sunshine may be discovered automatically on the LAN.
 If it is not, manually add the Docker host IP:
 
 ```text
-192.168.1.100
+192.168.1.3
 ```
 
 Do not add port `47990`; Moonlight uses the Sunshine streaming ports automatically.
