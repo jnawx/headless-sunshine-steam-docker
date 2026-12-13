@@ -35,11 +35,17 @@ services:
     devices:
       - /dev/uinput:/dev/uinput
       - /dev/dri:/dev/dri
-      # NVENC needs the GPU's device node (host minor number =
-      # NVIDIA_GPU_ID). The nvidia runtime alone leaves it unusable for
-      # encode sessions, causing "OpenEncodeSessionEx failed: unsupported
-      # device" and a silent fallback to software x264.
-      - ${NVIDIA_GPU_DEVICE:-/dev/nvidia1}:${NVIDIA_GPU_DEVICE:-/dev/nvidia1}
+      # NVENC on this host only opens an encode session when every GPU's
+      # device nodes are visible in the container (the nvidia runtime's
+      # own injection is not enough). Expose all of them; which GPU gets
+      # used for encoding is still pinned via NVIDIA_VISIBLE_DEVICES and
+      # CUDA_VISIBLE_DEVICES above.
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidia1:/dev/nvidia1
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
+      - /dev/nvidia-modeset:/dev/nvidia-modeset
 
     volumes:
       - /dev/input:/dev/input
