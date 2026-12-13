@@ -14,6 +14,13 @@ services:
       SUNSHINE_CORS_ORIGIN: ${SUNSHINE_CORS_ORIGIN:-https://192.168.1.3:47990}
       NVIDIA_VISIBLE_DEVICES: "${NVIDIA_GPU_ID}"
       NVIDIA_DRIVER_CAPABILITIES: all
+      # On multi-GPU hosts the NVIDIA container runtime exposes the
+      # selected GPU under its host minor number (/dev/nvidiaN), which is
+      # NOT always /dev/nvidia0. Sunshine's NVENC encoder probe can bind
+      # to the wrong GPU node and fail with "OpenEncodeSessionEx failed:
+      # unsupported device", falling back to software x264. Restrict the
+      # probe to the configured GPU.
+      CUDA_VISIBLE_DEVICES: "0"
 
     runtime: nvidia
 

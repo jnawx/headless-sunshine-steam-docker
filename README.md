@@ -146,6 +146,24 @@ Replace `192.168.1.3` with the IP address of your Docker host.
 
 Set `NVIDIA_GPU_ID` to the GPU index reported by `nvidia-smi`; this is normally `0` on a single-GPU server. On nawxserver the RTX 3060 is index `1` (the RTX Pro 6000 is index `0`).
 
+### Multi-GPU hosts and NVENC
+
+On a multi-GPU host the NVIDIA container runtime exposes the selected GPU
+under its *host minor number* — GPU index `1` appears as `/dev/nvidia1`,
+**not** `/dev/nvidia0`. Sunshine's NVENC encoder probe can bind to the wrong
+node and fail with `OpenEncodeSessionEx failed: unsupported device`, silently
+falling back to software x264. If that happens, check which node the runtime
+gave the container and confirm NVENC works against it:
+
+```bash
+# node the runtime created for the container
+docker exec headless-sunshine-steam ls /dev/nvidia[0-9]*
+
+# hardware encoding active?
+docker logs headless-sunshine-steam 2>&1 | grep -i "Found H.264 encoder"
+# expect: Found H.264 encoder: h264_nvenc [nvenc]
+```
+
 You can find the host IP with, for example:
 
 ```bash
