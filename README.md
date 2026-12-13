@@ -137,14 +137,14 @@ Example:
 
 ```dotenv
 SUNSHINE_CORS_ORIGIN=https://192.168.1.3:47990
-NVIDIA_GPU_ID=0
+NVIDIA_GPU_ID=1
 # Optional: host directory for the game libraries (default: ./data/games)
 GAMES_DIR=./data/games
 ```
 
 Replace `192.168.1.3` with the IP address of your Docker host.
 
-Set `NVIDIA_GPU_ID` to the GPU index reported by `nvidia-smi`; this is normally `0` on a single-GPU server.
+Set `NVIDIA_GPU_ID` to the GPU index reported by `nvidia-smi`; this is normally `0` on a single-GPU server. On nawxserver the RTX 3060 is index `1` (the RTX Pro 6000 is index `0`).
 
 You can find the host IP with, for example:
 
