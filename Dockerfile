@@ -147,7 +147,11 @@ RUN cat > /usr/local/bin/generate-xorg-config <<'EOF'
 #!/bin/bash
 set -euo pipefail
 
-GPU_BDF="$(nvidia-smi --query-gpu=pci.bus_id --format=csv,noheader | head -n1)"
+# head -n1 closes the pipe after the first line; under pipefail that
+# surfaces as SIGPIPE (141) and aborts the script. Read the first line
+# without a pipe instead.
+GPU_BDF="$(nvidia-smi --query-gpu=pci.bus_id --format=csv,noheader)"
+GPU_BDF="${GPU_BDF%%$'\n'*}"
 
 if [[ -z "$GPU_BDF" ]]; then
     echo "No NVIDIA GPU visible inside container." >&2
