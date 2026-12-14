@@ -120,6 +120,17 @@ RUN curl -fL \
     && rm -f /tmp/minivi.deb \
     && rm -rf /var/lib/apt/lists/*
 
+# Seed the MiniVI launcher's config dirs as gamer. Sunshine apps run as the
+# unprivileged gamer user, and the launcher stores state under
+# ~/.config/io.github.androtim.minivi-launcher and ~/.local/share/minixs-
+# launcher; creating them here avoids root-owned leftovers from a root test
+# run and matches how the Heroic config below is seeded.
+RUN install -d \
+        --owner=gamer \
+        --group=gamer \
+        /home/gamer/.config/io.github.androtim.minivi-launcher \
+        /home/gamer/.local/share/minixs-launcher
+
 COPY --chmod=0644 sunshine-config/apps.json /usr/local/share/headless-sunshine-steam/apps.json
 COPY --chmod=0644 heroic-config.json /usr/local/share/headless-sunshine-steam/heroic-config.json
 
