@@ -181,6 +181,16 @@ If Sunshine ever logs an x264/`software` encoder instead, re-check that all GPU
 nodes are mounted and that `NVIDIA_VISIBLE_DEVICES` matches the intended GPU
 index from `nvidia-smi`.
 
+### Resolution limits on headless virtual displays
+
+The NVIDIA driver caps what a *virtual* display head can drive — on nawxserver
+it logs `Mode (3840 x 2160) larger than per-head max resolution supported
+(2560 x 1600)`. The virtual display is therefore capped at **2560x1600**
+(`sunshine-resolution-do` clamps larger client requests), and Sunshine scales
+the video to whatever resolution the client actually asks for. If you want a
+crisper image on a 4K client, raise the client's *stream* resolution to
+2560x1600 or below in Moonlight, or accept Sunshine's scaling.
+
 You can find the host IP with, for example:
 
 ```bash
