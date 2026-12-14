@@ -4,10 +4,16 @@ FROM ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Pin Sunshine, Heroic and the MiniVI (GTA6) launcher for reproducible builds.
+# Pin Sunshine, Heroic, the MiniVI (GTA6) launcher, VODKA and GE-Proton for
+# reproducible builds.
 ARG SUNSHINE_VERSION=v2026.516.143833
 ARG HEROIC_VERSION=v2.22.3
 ARG MINIVI_VERSION=v0.2.21
+ARG VODKA_VERSION=v0.7.3
+ARG GE_PROTON_VERSION=GE-Proton11-18
+# SHA-256 of vodka-linux-x86_64.tar.gz for ${VODKA_VERSION} (from the release
+# SHA256SUMS.txt). Verified against the downloaded archive at build time.
+ARG VODKA_LINUX_SHA256=c56a3d70600d195f42e664536082d6cefac3900d4c818eae5a51639eeb2b1b46
 
 ENV NVIDIA_DRIVER_CAPABILITIES=all
 
@@ -75,6 +81,20 @@ RUN dpkg --add-architecture i386 \
         \
         # Controller diagnostics
         joystick \
+        \
+        # VODKA (GTA6/MiniVI runtime): umu-launcher drives GE-Proton, which
+        # provides D3D12 via vkd3d-proton. python3-xlib is required by
+        # umu-run; cabextract is used by VODKA to install the Microsoft
+        # shader compiler; apparmor/apparmor-profiles are umu dependencies.
+        # The host kernel must allow unprivileged user namespaces for the
+        # Proton/pressure-vessel bwrap sandbox (see README "Host prerequisites").
+        umu-launcher \
+        python3-xlib \
+        python3-tk \
+        python3-pip \
+        cabextract \
+        apparmor \
+        apparmor-profiles \
     && rm -rf /var/lib/apt/lists/*
 
 # Ubuntu installs the Steam launcher under /usr/games.
@@ -122,6 +142,51 @@ RUN curl -fL \
     && apt-get install -y /tmp/minivi.deb \
     && rm -f /tmp/minivi.deb \
     && rm -rf /var/lib/apt/lists/*
+
+# Install VODKA (the GTA6/MiniVI command-line runtime) and GE-Proton.
+#
+# VODKA launches the Windows title through umu-launcher + GE-Proton, which
+# supplies Direct3D 12 via vkd3d-proton (the Ubuntu wine builtin d3d12.dll is
+# a stub and fails with "no D3D12 device"). The VODKA archive is extracted to
+# /opt/vodka and its checksum is verified against the release SHA256SUMS.
+# GE-Proton is extracted to /opt/ge-proton; the launcher script points
+# PROTONPATH at it. The Microsoft shader compiler (d3dcompiler_47.dll) is
+# installed into the VODKA tree at build time so the first run is offline.
+ARG VODKA_VERSION
+ARG GE_PROTON_VERSION
+ARG VODKA_LINUX_SHA256
+RUN set -eux; \
+    mkdir -p /opt/vodka /opt/ge-proton; \
+    \
+    # VODKA: download, verify, extract.
+    curl -fL \
+        "https://github.com/skuza-oss/vodka/releases/download/${VODKA_VERSION}/vodka-linux-x86_64.tar.gz" \
+        -o /tmp/vodka-linux-x86_64.tar.gz; \
+    echo "${VODKA_LINUX_SHA256}  /tmp/vodka-linux-x86_64.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/vodka-linux-x86_64.tar.gz -C /opt/vodka; \
+    cp /tmp/vodka-linux-x86_64.tar.gz /opt/vodka/vodka-linux-x86_64.tar.gz; \
+    rm -f /tmp/vodka-linux-x86_64.tar.gz; \
+    \
+    # GE-Proton: download and extract (provides proton + bundled vkd3d-proton).
+    curl -fL \
+        "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/${GE_PROTON_VERSION}/${GE_PROTON_VERSION}.tar.gz" \
+        -o /tmp/ge-proton.tar.gz; \
+    tar -xzf /tmp/ge-proton.tar.gz -C /opt/ge-proton; \
+    rm -f /tmp/ge-proton.tar.gz; \
+    \
+    # Make the VODKA tree readable/executable by all (games run as gamer).
+    chown -R root:root /opt/vodka /opt/ge-proton; \
+    chmod -R a+rX /opt/vodka /opt/ge-proton
+
+# Install the Microsoft shader compiler into the VODKA tree. cabextract pulls
+# the SDK cabinet from Microsoft and verifies it; VODKA's setup.sh places
+# d3dcompiler_47.dll beside vodka.exe. Done at build time so gameplay runs
+# without a network fetch. Idempotent: skips if the DLL is already present.
+RUN set -eux; \
+    if [ ! -f /opt/vodka/vodka/d3dcompiler_47.dll ]; then \
+        bash /opt/vodka/vodka/linux/setup.sh --install-compiler || \
+            echo "shader compiler install deferred to first run" >&2; \
+    fi
 
 COPY --chmod=0644 sunshine-config/apps.json /usr/local/share/headless-sunshine-steam/apps.json
 COPY --chmod=0644 heroic-config.json /usr/local/share/headless-sunshine-steam/heroic-config.json
@@ -442,6 +507,49 @@ exec "$WINE_BIN" "$EXE" "$@"
 EOF
 
 RUN chmod +x /usr/local/bin/launch-wine
+
+# VODKA launcher for the GTA6/MiniVI title. Wraps VODKA's run.sh in play
+# mode (which forwards --execute to the title) with the environment the
+# container needs: PROTONPATH pinned to the baked GE-Proton, the proton
+# runner, the gamer home, and the headless X display. Point it at the game
+# directory (the folder containing game_scarlett_master.exe, or its parent):
+#   /usr/local/bin/launch-vodka /games/CustomGames/GTA6/Game
+# Extra args after the game dir are forwarded to the title (e.g. --console).
+RUN cat > /usr/local/bin/launch-vodka <<'EOF'
+#!/bin/bash
+set -uo pipefail
+
+export HOME="${HOME:-/home/gamer}"
+export DISPLAY="${DISPLAY:-:0}"
+export VODKA_RUNNER=proton
+export PROTONPATH="${PROTONPATH:-/opt/ge-proton/GE-Proton11-18}"
+
+VODKA_DIR=/opt/vodka/vodka
+
+if [[ $# -lt 1 ]]; then
+    echo "usage: launch-vodka /path/to/game_dir [title args...]" >&2
+    exit 2
+fi
+
+GAME_DIR="$1"
+shift
+
+if [[ ! -d "$GAME_DIR" ]]; then
+    echo "launch-vodka: no such game directory: $GAME_DIR" >&2
+    exit 1
+fi
+
+if [[ ! -x "$VODKA_DIR/linux/run.sh" ]]; then
+    echo "launch-vodka: VODKA not found at $VODKA_DIR" >&2
+    exit 1
+fi
+
+cd "$VODKA_DIR"
+# run.sh defaults to play mode and forwards --execute to the title.
+exec bash linux/run.sh "$GAME_DIR" -- "$@"
+EOF
+
+RUN chmod +x /usr/local/bin/launch-vodka
 
 # Register the shared Steam library (/games/SteamLibrary) in the Steam
 # client's libraryfolders.vdf, so users do not have to import it manually

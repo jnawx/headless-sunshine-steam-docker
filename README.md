@@ -37,6 +37,7 @@ Steam and Heroic are installed automatically (Steam is also bootstrapped/updated
 - Steam Big Picture / Gamepad UI
 - Heroic Desktop and Heroic Console Mode (controller-friendly UI)
 - `launch-wine` helper for folder + .exe games without a store front
+- VODKA + GE-Proton runtime for console-style GTA6/MiniVI titles (D3D12 via vkd3d-proton)
 - Automatic Steam bootstrap and client updates
 - Persistent Steam login, settings and Proton state
 - Persistent Sunshine configuration and pairing state
@@ -110,6 +111,43 @@ This loads the module until the next reboot. To load it automatically on every b
 ```bash
 echo uinput | sudo tee /etc/modules-load.d/uinput.conf
 ```
+
+### 6. Unprivileged user namespaces (for VODKA / GE-Proton games)
+
+The **GTA6 (VODKA / GE-Proton)** app launches the title through Proton, whose
+`pressure-vessel` sandbox uses `bwrap --unshare-user`. That needs **unprivileged
+user namespaces**, which Ubuntu 24.04 kernels restrict by default via AppArmor.
+If the restriction is active, the game fails to start with:
+
+```
+bwrap: setting up uid map: Permission denied
+```
+
+Check the current setting:
+
+```bash
+cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns   # 1 = restricted
+```
+
+If it prints `1`, allow unprivileged user namespaces on the **host** (this is a
+host-wide kernel setting; it cannot be changed from inside the container):
+
+```bash
+sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+```
+
+To make it persist across reboots:
+
+```bash
+echo 'kernel.apparmor_restrict_unprivileged_userns=0' | sudo tee /etc/sysctl.d/99-userns.conf
+sudo sysctl --system
+```
+
+> Note: this is intentionally **not** set via the stack `compose.yaml`. The
+> sysctl is not namespaced, so a container `sysctls:` entry has no effect; it
+> must be applied on the host. The container already runs with
+> `apparmor=unconfined` + `seccomp=unconfined`, which is not sufficient on its
+> own because the block is the host-wide AppArmor policy.
 
 ---
 
@@ -326,6 +364,34 @@ Notes:
   path for plain Win32/DX9-era titles and launchers.
 - The global prep command (client-resolution switching) runs for these apps
   too, so Moonlight resolution changes apply before launch.
+
+## VODKA titles (GTA6 / MiniVI)
+
+Console-style titles that ship as a Windows `.exe` game tree (GTA6 / MiniVI,
+`game_scarlett_master.exe`) run through **VODKA** + **GE-Proton**, which supply
+Direct3D 12 via vkd3d-proton. The image bakes both in:
+
+- VODKA runtime: `/opt/vodka/vodka`
+- GE-Proton: `/opt/ge-proton/GE-Proton11-18`
+- Launcher helper: `/usr/local/bin/launch-vodka`
+
+```bash
+/usr/local/bin/launch-vodka /games/CustomGames/GTA6/Game --console series-s
+```
+
+1. Copy the game folder to the host under
+   `/mnt/data/cloud-gaming/games/CustomGames/GTA6/Game` (visible in the
+   container as `/games/CustomGames/GTA6/Game`). It must contain
+   `game_scarlett_master.exe` (directly, or in a `game/` subfolder).
+2. The Sunshine app **"GTA6 (VODKA / GE-Proton)"** is pre-configured in
+   `sunshine-config/apps.json` and points at the launcher above.
+3. **Host prerequisite:** unprivileged user namespaces must be enabled (see
+   prerequisite 6 above), otherwise Proton's sandbox fails with
+   `bwrap: setting up uid map: Permission denied`.
+
+VODKA keeps its prefix, saves and cache under the persistent home
+(`/home/gamer/.local/share/vodka`, `/home/gamer/.cache/vodka`) and the umu
+Steam runtime under `/home/gamer/.local/share/umu`, so they survive redeploys.
 
 ---
 

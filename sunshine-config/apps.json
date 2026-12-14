@@ -107,6 +107,29 @@
                 "LARP_GAME_DIR": "/games/CustomGames/GTA6/Game",
                 "VICTORY_HOME": "/games/CustomGames/GTA6"
             }
+        },
+        {
+            "auto-detach": false,
+            "cmd": "/usr/local/bin/launch-vodka /games/CustomGames/GTA6/Game --console series-s",
+            "elevated": false,
+            "exclude-global-prep-cmd": false,
+            "exit-timeout": 15,
+            "image-path": "desktop.png",
+            "name": "GTA6 (VODKA / GE-Proton)",
+            "output": "",
+            "prep-cmd": [
+                {
+                    "do": "",
+                    "undo": ""
+                }
+            ],
+            "wait-all": true,
+            "env": {
+                "HOME": "/home/gamer",
+                "DISPLAY": ":0",
+                "VODKA_RUNNER": "proton",
+                "PROTONPATH": "/opt/ge-proton/GE-Proton11-18"
+            }
         }
     ],
     "env": {
