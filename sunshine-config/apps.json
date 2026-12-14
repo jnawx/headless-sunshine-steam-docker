@@ -103,7 +103,9 @@
             "wait-all": true,
             "env": {
                 "WINEPREFIX": "/games/WinePrefixes/GTA6",
-                "HOME": "/home/gamer"
+                "HOME": "/home/gamer",
+                "LARP_GAME_DIR": "/games/CustomGames/GTA6/Game",
+                "VICTORY_HOME": "/games/CustomGames/GTA6"
             }
         }
     ],

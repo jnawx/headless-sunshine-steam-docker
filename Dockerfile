@@ -415,21 +415,30 @@ NAME="$(basename "$(dirname "$EXE")")"
 PREFIX_DIR="/games/WinePrefixes/${NAME}"
 mkdir -p "$PREFIX_DIR"
 
+# Prefer the 64-bit loader: the Ubuntu wine package installs /usr/bin/wine
+# as the 32-bit loader, which rejects 64-bit exes with "Bad EXE format".
+# The wine64 package ships /usr/lib/wine/wine64 (no /usr/bin symlink).
+WINE_BIN=""
+if [[ -x /usr/lib/wine/wine64 ]]; then
+    WINE_BIN=/usr/lib/wine/wine64
+elif command -v wine >/dev/null 2>&1; then
+    WINE_BIN=wine
+fi
+if [[ -z "$WINE_BIN" ]]; then
+    echo "launch-wine: wine is not installed in this image." >&2
+    exit 1
+fi
+
 # wineboot is idempotent: it initializes the prefix on first run and is a
 # fast no-op afterwards, so callers (the MiniVI launcher, direct use) always
 # find a valid prefix without a separate init step.
-if ! WINEPREFIX="$PREFIX_DIR" wineboot --init >/dev/null 2>&1; then
+if ! WINEPREFIX="$PREFIX_DIR" "$WINE_BIN" wineboot --init >/dev/null 2>&1; then
     echo "launch-wine: failed to initialize prefix $PREFIX_DIR" >&2
     exit 1
 fi
 
-if command -v wine >/dev/null 2>&1; then
-    export WINEPREFIX="$PREFIX_DIR"
-    exec wine "$EXE" "$@"
-fi
-
-echo "launch-wine: wine is not installed in this image." >&2
-exit 1
+export WINEPREFIX="$PREFIX_DIR"
+exec "$WINE_BIN" "$EXE" "$@"
 EOF
 
 RUN chmod +x /usr/local/bin/launch-wine
