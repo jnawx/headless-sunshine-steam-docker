@@ -269,11 +269,19 @@ if ! xrandr --query | grep -qE "^[[:space:]]+${NAME}[[:space:]]"; then
     read -r CLOCK H1 H2 H3 H4 V1 V2 V3 V4 HSYNC VSYNC <<< \
         "$(awk '{print $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13}' <<< "$MODELINE")"
 
-    xrandr --newmode \
+    if ! xrandr --newmode \
         "$NAME" "$CLOCK" \
         "$H1" "$H2" "$H3" "$H4" \
         "$V1" "$V2" "$V3" "$V4" \
-        "$HSYNC" "$VSYNC"
+        "$HSYNC" "$VSYNC" 2>/dev/null; then
+        # A racing create or a stale X-side entry can make RRCreateMode fail
+        # even though the mode is already usable; only treat it as fatal if
+        # the mode never shows up at all.
+        if ! xrandr --query | grep -qE "^[[:space:]]+${NAME}[[:space:]]"; then
+            echo "Failed to create mode ${NAME}." >&2
+            exit 1
+        fi
+    fi
 fi
 
 # It may exist globally but not yet be associated with the output.
