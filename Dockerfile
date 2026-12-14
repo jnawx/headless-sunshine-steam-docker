@@ -191,13 +191,15 @@ Section "Device"
 
     Option "AllowEmptyInitialConfiguration" "True"
 
-    Option "ConnectedMonitor" "DP-0"
-    Option "UseDisplayDevice" "DP-0"
+    # Never pin a connector by name (DP-0, DVI-D-0, ...): driver connector
+    # naming varies by GPU generation and board layout, and a wrong pin makes
+    # the nvidia driver silently fall back to a default low-resolution mode.
+    # With UseEDID off and ModeValidation relaxed, the driver still exposes
+    # the full mode list for any connector, and the connected connector is
+    # selected dynamically at runtime by sunshine-resolution-do.
     Option "UseEDID" "False"
 
     Option "ModeValidation" "NoEdidModes,NoDFPNativeResolutionCheck,NoVirtualSizeCheck,NoMaxPClkCheck,NoHorizSyncCheck,NoVertRefreshCheck"
-
-    Option "MetaModes" "DP-0: 3840x2160_60 +0+0"
 
     Option "Coolbits" "4"
 EndSection
@@ -234,9 +236,28 @@ FPS="${SUNSHINE_CLIENT_FPS:-60}"
 
 BASE_MODE="${W}x${H}"
 
+# Connector naming differs across GPU generations (DP-0, DVI-D-0, HDMI-1-0,
+# ...), so never hard-code one: pick whichever output is currently connected
+# and active; fall back to any connected output, then the primary.
+OUTPUT=""
+while read -r name rest; do
+    [[ "$rest" == connected* ]] || continue
+    if [[ -z "$OUTPUT" ]]; then
+        OUTPUT="$name"
+    fi
+    if [[ "$rest" == *"+0+0"* ]]; then
+        OUTPUT="$name"
+        break
+    fi
+done < <(xrandr --query)
+if [[ -z "$OUTPUT" ]]; then
+    echo "No connected output found for resolution switch." >&2
+    exit 1
+fi
+
 # Prefer a mode the NVIDIA driver already exposes.
 if xrandr | grep -qE "^[[:space:]]+${BASE_MODE}[[:space:]]"; then
-    xrandr --output DP-0 --mode "$BASE_MODE"
+    xrandr --output "$OUTPUT" --mode "$BASE_MODE"
     exit 0
 fi
 
@@ -255,10 +276,10 @@ if ! xrandr --query | grep -qE "^[[:space:]]+${NAME}[[:space:]]"; then
         "$HSYNC" "$VSYNC"
 fi
 
-# It may exist globally but not yet be associated with DP-0.
-xrandr --addmode DP-0 "$NAME" 2>/dev/null || true
+# It may exist globally but not yet be associated with the output.
+xrandr --addmode "$OUTPUT" "$NAME" 2>/dev/null || true
 
-xrandr --output DP-0 --mode "$NAME"
+xrandr --output "$OUTPUT" --mode "$NAME"
 EOF
 
 RUN chmod +x /usr/local/bin/sunshine-resolution-do
