@@ -123,17 +123,6 @@ RUN curl -fL \
     && rm -f /tmp/minivi.deb \
     && rm -rf /var/lib/apt/lists/*
 
-# Seed the MiniVI launcher's config dirs as gamer. Sunshine apps run as the
-# unprivileged gamer user, and the launcher stores state under
-# ~/.config/io.github.androtim.minivi-launcher and ~/.local/share/minixs-
-# launcher; creating them here avoids root-owned leftovers from a root test
-# run and matches how the Heroic config below is seeded.
-RUN install -d \
-        --owner=gamer \
-        --group=gamer \
-        /home/gamer/.config/io.github.androtim.minivi-launcher \
-        /home/gamer/.local/share/minixs-launcher
-
 COPY --chmod=0644 sunshine-config/apps.json /usr/local/share/headless-sunshine-steam/apps.json
 COPY --chmod=0644 heroic-config.json /usr/local/share/headless-sunshine-steam/heroic-config.json
 
@@ -164,12 +153,20 @@ RUN set -eux; \
             gamer; \
     fi
 
+# Seed the MiniVI launcher's config dirs as gamer. Sunshine apps run as the
+# unprivileged gamer user, and the launcher stores state under
+# ~/.config/io.github.androtim.minivi-launcher and ~/.local/share/minixs-
+# launcher; creating them here avoids root-owned leftovers from a root test
+# run and matches how the Heroic config below is seeded. (Must come after the
+# gamer user exists, since install --owner resolves the user.)
 RUN install -d -o gamer -g gamer \
       /home/gamer/.config \
       /home/gamer/.local \
       /home/gamer/.local/share \
       /home/gamer/.local/state \
-      /home/gamer/.cache
+      /home/gamer/.cache \
+      /home/gamer/.config/io.github.androtim.minivi-launcher \
+      /home/gamer/.local/share/minixs-launcher
 
 WORKDIR /home/gamer
 
