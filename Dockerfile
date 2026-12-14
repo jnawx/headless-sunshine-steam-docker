@@ -415,6 +415,14 @@ NAME="$(basename "$(dirname "$EXE")")"
 PREFIX_DIR="/games/WinePrefixes/${NAME}"
 mkdir -p "$PREFIX_DIR"
 
+# wineboot is idempotent: it initializes the prefix on first run and is a
+# fast no-op afterwards, so callers (the MiniVI launcher, direct use) always
+# find a valid prefix without a separate init step.
+if ! WINEPREFIX="$PREFIX_DIR" wineboot --init >/dev/null 2>&1; then
+    echo "launch-wine: failed to initialize prefix $PREFIX_DIR" >&2
+    exit 1
+fi
+
 if command -v wine >/dev/null 2>&1; then
     export WINEPREFIX="$PREFIX_DIR"
     exec wine "$EXE" "$@"
