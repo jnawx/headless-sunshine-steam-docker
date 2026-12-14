@@ -685,6 +685,14 @@ add_device_group /dev/uinput
 add_device_group /dev/input
 add_device_group /dev/dri
 
+# /dev/uhid on the host is crw------- root root, but Sunshine runs as gamer
+# and its virtualhid backend needs write access to create the virtual gamepad.
+# add_device_group cannot help here (uhid group is root, 600 mode grants no
+# write), so make the node usable by gamer explicitly.
+if [[ -e /dev/uhid ]]; then
+    chown "$GAMER_USER:$GAMER_USER" /dev/uhid 2>/dev/null || chmod 0666 /dev/uhid 2>/dev/null || true
+fi
+
 for device in /dev/dri/card* /dev/dri/renderD*; do
     [[ -e "$device" ]] && add_device_group "$device"
 done

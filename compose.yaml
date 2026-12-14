@@ -34,6 +34,10 @@ services:
 
     devices:
       - /dev/uinput:/dev/uinput
+      # virtualhid (Sunshine virtual gamepad) uses /dev/uhid, not just uinput.
+      # Without it the ds5/x360 backend fails with "No such file or directory"
+      # and no virtual gamepad is ever created (controller input dead).
+      - /dev/uhid:/dev/uhid
       - /dev/dri:/dev/dri
       # NVENC on this host only opens an encode session when every GPU's
       # device nodes are visible in the container (the nvidia runtime's
@@ -61,6 +65,8 @@ services:
     device_cgroup_rules:
       - "c 13:* rwm"
       - "c 226:* rwm"
+      # /dev/uhid is misc major 10, minor 239 on this host.
+      - "c 10:239 rwm"
 
     cap_add:
       - SYS_NICE
