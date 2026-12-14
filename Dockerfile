@@ -235,9 +235,17 @@ set -euo pipefail
 
 export DISPLAY=:0
 
-W="${SUNSHINE_CLIENT_WIDTH:-3840}"
-H="${SUNSHINE_CLIENT_HEIGHT:-2160}"
+W="${SUNSHINE_CLIENT_WIDTH:-2560}"
+H="${SUNSHINE_CLIENT_HEIGHT:-1600}"
 FPS="${SUNSHINE_CLIENT_FPS:-60}"
+
+# The NVIDIA driver caps a virtual head at 2560x1600 on this GPU; requests
+# above the cap are clamped and the client resolution is handled by
+# Sunshine's scaling instead.
+MAX_W=2560
+MAX_H=1600
+(( W <= MAX_W )) || W=$MAX_W
+(( H <= MAX_H )) || H=$MAX_H
 
 BASE_MODE="${W}x${H}"
 
