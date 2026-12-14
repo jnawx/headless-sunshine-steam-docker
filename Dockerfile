@@ -64,6 +64,11 @@ RUN dpkg --add-architecture i386 \
         libegl1:i386 \
         libvulkan1:i386 \
         \
+        # Wine: runtime for folder+exe games without a store front.
+        wine \
+        wine32 \
+        winbind \
+        \
         # Controller diagnostics
         joystick \
     && rm -rf /var/lib/apt/lists/*
@@ -358,6 +363,45 @@ exit 0
 EOF
 
 RUN chmod +x /usr/local/bin/launch-heroic
+
+# Generic Wine launcher for games that are just a folder with an .exe (no
+# store, no installer). Point it at the executable:
+#   /usr/local/bin/launch-wine /games/MyGame/game.exe
+# The first run creates a prefix under /games/WinePrefixes/<name>; later runs
+# reuse it. For Steam-managed titles prefer Steam's own Proton instead.
+RUN cat > /usr/local/bin/launch-wine <<'EOF'
+#!/bin/bash
+set -uo pipefail
+
+export DISPLAY="${DISPLAY:-:0}"
+
+if [[ $# -lt 1 ]]; then
+    echo "usage: launch-wine /path/to/game.exe [args...]" >&2
+    exit 2
+fi
+
+EXE="$1"
+shift
+
+if [[ ! -e "$EXE" ]]; then
+    echo "launch-wine: no such file: $EXE" >&2
+    exit 1
+fi
+
+NAME="$(basename "$(dirname "$EXE")")"
+PREFIX_DIR="/games/WinePrefixes/${NAME}"
+mkdir -p "$PREFIX_DIR"
+
+if command -v wine >/dev/null 2>&1; then
+    export WINEPREFIX="$PREFIX_DIR"
+    exec wine "$EXE" "$@"
+fi
+
+echo "launch-wine: wine is not installed in this image." >&2
+exit 1
+EOF
+
+RUN chmod +x /usr/local/bin/launch-wine
 
 # Register the shared Steam library (/games/SteamLibrary) in the Steam
 # client's libraryfolders.vdf, so users do not have to import it manually

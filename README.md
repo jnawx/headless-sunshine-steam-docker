@@ -36,6 +36,7 @@ Steam and Heroic are installed automatically (Steam is also bootstrapped/updated
 - NVIDIA NVENC hardware encoding
 - Steam Big Picture / Gamepad UI
 - Heroic Desktop and Heroic Console Mode (controller-friendly UI)
+- `launch-wine` helper for folder + .exe games without a store front
 - Automatic Steam bootstrap and client updates
 - Persistent Steam login, settings and Proton state
 - Persistent Sunshine configuration and pairing state
@@ -294,6 +295,37 @@ In the Sunshine Web UI:
 Moonlight should now show the applications published by Sunshine.
 
 Select **Steam Big Picture**, **Steam Desktop**, **Heroic Desktop** or **Heroic Console Mode**.
+
+---
+
+## Non-Steam games (folder + .exe)
+
+Games that are just a folder with an executable have no store front, so the
+image ships a generic Wine launcher:
+
+```bash
+/usr/local/bin/launch-wine /games/CustomGames/MyGame/game.exe
+```
+
+1. Copy the game folder to the host under
+   `/mnt/data/cloud-gaming/games/CustomGames/` (visible in the container as
+   `/games/CustomGames/`). The prefix is created per game under
+   `/games/WinePrefixes/<folder-name>/` on first run and reused afterwards.
+2. Add a Sunshine app entry in
+   `/mnt/data/cloud-gaming/home/.config/sunshine/apps.json` (see the
+   "My Game (example)" entry in `sunshine-config/apps.json`), pointing `cmd`
+   at the `launch-wine` line above.
+3. Restart the container (Komodo → redeploy, or
+   `docker restart headless-sunshine-steam`) so Sunshine re-reads `apps.json`.
+
+Notes:
+
+- Windows-only titles that need DX11/DX12 or anti-cheat may work better via
+  Steam's Proton: add the game with Steam's **Add a Non-Steam Game** flow and
+  force a Proton compatibility tool. `launch-wine` is the simple, store-free
+  path for plain Win32/DX9-era titles and launchers.
+- The global prep command (client-resolution switching) runs for these apps
+  too, so Moonlight resolution changes apply before launch.
 
 ---
 
