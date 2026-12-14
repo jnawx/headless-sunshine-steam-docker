@@ -4,9 +4,10 @@ FROM ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Pin Sunshine and Heroic for reproducible builds.
+# Pin Sunshine, Heroic and the MiniVI (GTA6) launcher for reproducible builds.
 ARG SUNSHINE_VERSION=v2026.516.143833
 ARG HEROIC_VERSION=v2.22.3
+ARG MINIVI_VERSION=v0.2.21
 
 ENV NVIDIA_DRIVER_CAPABILITIES=all
 
@@ -107,6 +108,17 @@ RUN ln -sf /opt/Heroic/heroic /usr/local/bin/heroic \
         fi; \
     done \
     && test -f /usr/share/sunshine/heroic.png
+
+# Install the native Linux MiniVI launcher (GTA6) from its official .deb.
+# The Windows .exe only runs through Wine and crashes on launch; the .deb
+# ships a native binary that Sunshine can run directly.
+RUN curl -fL \
+        "https://github.com/Androtim/MiniXS-Launcher/releases/download/${MINIVI_VERSION}/MiniXS-Launcher-linux-amd64.deb" \
+        -o /tmp/minivi.deb \
+    && apt-get update \
+    && apt-get install -y /tmp/minivi.deb \
+    && rm -f /tmp/minivi.deb \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --chmod=0644 sunshine-config/apps.json /usr/local/share/headless-sunshine-steam/apps.json
 COPY --chmod=0644 heroic-config.json /usr/local/share/headless-sunshine-steam/heroic-config.json

@@ -87,12 +87,12 @@
         },
         {
             "auto-detach": false,
-            "cmd": "/usr/local/bin/launch-wine /games/CustomGames/MyGame/game.exe",
+            "cmd": "minivi-launcher",
             "elevated": false,
             "exclude-global-prep-cmd": false,
             "exit-timeout": 5,
             "image-path": "desktop.png",
-            "name": "My Game (example)",
+            "name": "GTA6 (MiniVI Launcher)",
             "output": "",
             "prep-cmd": [
                 {
