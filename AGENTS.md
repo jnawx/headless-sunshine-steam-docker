@@ -23,3 +23,11 @@ Sunshine app `GTA6 (MiniVI Launcher)` → `/usr/bin/minivi-launcher` (native Lin
 - The game payload (`game_scarlett_master.exe`) is an Xbox Series X dump; it only runs through the MiniXS compatibility runtime (`play` subcommand), never directly.
 - Verified working up to title init (shader replacement, title DLL binding, input prompts). A later `larp::copyback` error ("no readback buffer ... WaterTarget") is a MiniXS runtime limitation, not a stack misconfiguration.
 - Launcher config dir must be seeded as `gamer` AFTER user creation in the Dockerfile (`install --owner=gamer` fails if the user doesn't exist yet).
+## Gamepad / controller input (virtualhid)
+- Sunshine virtual gamepad (ds5/x360 virtual pad for Moonlight controller input) uses **/dev/uhid**, NOT just /dev/uinput. Mouse/keyboard passthrough use uinput, so those worked while the gamepad was dead — a misleading symptom.
+- Symptom when /dev/uhid is missing: log shows "Gamepad ds5 is disabled due to No such file or directory" and NO virtual gamepad input device is ever created (only Mouse/Keyboard passthrough events appear).
+- Fix (baked into the stack):
+  - compose.yaml: map /dev/uhid:/dev/uhid in devices: AND add cgroup rule "c 10:239 rwm" (uhid is misc major 10, minor 239 on this host; verify with stat -c "%t %T" /dev/uhid on the host).
+  - Dockerfile entrypoint: the host /dev/uhid is crw------- root root, but Sunshine runs as gamer. add_device_group cannot help (uhid group is root and the 600 mode grants no write), so the entrypoint explicitly chowns /dev/uhid to gamer.
+- The virtual gamepad input device is created lazily on Moonlight client connect, not at startup — at idle you still only see Mouse/Keyboard passthrough events. Verify via the log (no ds5 error) and by connecting a client.
+- "gamepad = x360" in sunshine.conf selects the pad type; the default ds5 backend also needs /dev/uhid. Both gamepad and gamepad_driver=virtualhid are valid knobs.
