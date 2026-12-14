@@ -11,6 +11,9 @@ ARG HEROIC_VERSION=v2.22.3
 ARG MINIVI_VERSION=v0.2.21
 ARG VODKA_VERSION=v0.7.3
 ARG GE_PROTON_VERSION=GE-Proton11-18
+# umu-launcher is not in the Ubuntu 24.04 archives; it is installed from the
+# official Open-Wine-Components .deb release instead (see the umu install step).
+ARG UMU_VERSION=1.4.4
 # SHA-256 of vodka-linux-x86_64.tar.gz for ${VODKA_VERSION} (from the release
 # SHA256SUMS.txt). Verified against the downloaded archive at build time.
 ARG VODKA_LINUX_SHA256=c56a3d70600d195f42e664536082d6cefac3900d4c818eae5a51639eeb2b1b46
@@ -83,12 +86,13 @@ RUN dpkg --add-architecture i386 \
         joystick \
         \
         # VODKA (GTA6/MiniVI runtime): umu-launcher drives GE-Proton, which
-        # provides D3D12 via vkd3d-proton. python3-xlib is required by
-        # umu-run; cabextract is used by VODKA to install the Microsoft
-        # shader compiler; apparmor/apparmor-profiles are umu dependencies.
-        # The host kernel must allow unprivileged user namespaces for the
-        # Proton/pressure-vessel bwrap sandbox (see README "Host prerequisites").
-        umu-launcher \
+        # provides D3D12 via vkd3d-proton. umu-launcher itself is installed
+        # from its .deb release below (not in the Ubuntu archives). python3-xlib
+        # is required by umu-run; cabextract is used by VODKA to install the
+        # Microsoft shader compiler; apparmor/apparmor-profiles are umu
+        # dependencies. The host kernel must allow unprivileged user namespaces
+        # for the Proton/pressure-vessel bwrap sandbox (see README "Host
+        # prerequisites").
         python3-xlib \
         python3-tk \
         python3-pip \
@@ -141,6 +145,25 @@ RUN curl -fL \
     && apt-get update \
     && apt-get install -y /tmp/minivi.deb \
     && rm -f /tmp/minivi.deb \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install umu-launcher from the official Open-Wine-Components .deb release.
+# It is not packaged in the Ubuntu 24.04 archives, but VODKA drives the GTA6
+# title through umu-run + GE-Proton, so it is required. Two .debs ship per
+# release: "umu-launcher" (the umu-run launcher, arch:all) and
+# "python3-umu-launcher" (the Python implementation it depends on, arch:amd64).
+# The ubuntu-noble builds match the ubuntu:24.04 base image; python3-umu-launcher
+# pulls in libgl1-mesa-dri:i386 / libglx-mesa0:i386, which the i386 architecture
+# (enabled above) provides.
+RUN curl -fL \
+        "https://github.com/Open-Wine-Components/umu-launcher/releases/download/${UMU_VERSION}/umu-launcher_${UMU_VERSION}-1_all_ubuntu-noble.deb" \
+        -o /tmp/umu-launcher.deb \
+    && curl -fL \
+        "https://github.com/Open-Wine-Components/umu-launcher/releases/download/${UMU_VERSION}/python3-umu-launcher_${UMU_VERSION}-1_amd64_ubuntu-noble.deb" \
+        -o /tmp/python3-umu-launcher.deb \
+    && apt-get update \
+    && apt-get install -y /tmp/umu-launcher.deb /tmp/python3-umu-launcher.deb \
+    && rm -f /tmp/umu-launcher.deb /tmp/python3-umu-launcher.deb \
     && rm -rf /var/lib/apt/lists/*
 
 # Install VODKA (the GTA6/MiniVI command-line runtime) and GE-Proton.
