@@ -66,8 +66,11 @@ RUN dpkg --add-architecture i386 \
         libvulkan1:i386 \
         \
         # Wine: runtime for folder+exe games without a store front.
+        # wine64 is required for 64-bit Windows games; the wine metapackage
+        # alone only pulls the 32-bit loader on Ubuntu 24.04.
         wine \
         wine32 \
+        wine64 \
         winbind \
         \
         # Controller diagnostics
