@@ -87,7 +87,7 @@
         },
         {
             "auto-detach": false,
-            "cmd": "minivi-launcher",
+            "cmd": "/usr/bin/minivi-launcher",
             "elevated": false,
             "exclude-global-prep-cmd": false,
             "exit-timeout": 5,
