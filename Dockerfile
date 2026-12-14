@@ -179,7 +179,12 @@ Section "Monitor"
     HorizSync 30-160
     VertRefresh 30-120
 
-    Modeline "3840x2160_60" 533.25 3840 3888 3920 4000 2160 2163 2168 2222 +HSync -VSync
+    # 2560x1600_60 is the ceiling of what a virtual head can drive on this
+    # GPU/driver combination (NVIDIA logs: "Mode (3840 x 2160) larger than
+    # per-head max resolution supported (2560 x 1600)"). Larger client
+    # resolutions are letterboxed by Sunshine's video scaling, which is the
+    # correct behavior for a headless virtual display.
+    Modeline "2560x1600_60" 241.50 2560 2608 2640 2720 1600 1603 1609 1658 +hsync -vsync
 
     Option "Enable" "true"
 EndSection
@@ -212,8 +217,8 @@ Section "Screen"
 
     SubSection "Display"
         Depth 24
-        Modes "3840x2160_60"
-        Virtual 3840 2160
+        Modes "2560x1600_60"
+        Virtual 2560 1600
     EndSubSection
 EndSection
 XORG
