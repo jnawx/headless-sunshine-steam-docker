@@ -979,20 +979,14 @@ pkill -KILL -u "$GAMER_UID" -x steam 2>/dev/null || true
 # changes via the F10 in-game menu are never overwritten.
 VODKA_SETTINGS="$HOME/.local/share/vodka/data/7952987A/settings.ini"
 if [[ -f "$VODKA_SETTINGS" ]]; then
-    # This console build ships ONLY amd_fidelityfx (FSR) DLLs, no nvngx_dlss.dll,
-    # so upscaler=dlss is a no-op. The title also bakes in a 720p-internal TAAU
-    # render scale that upscaler settings cannot override. The real fix for jagged
-    # fine detail (clothing/fabric) is scaling_mode=1/1 -> true native 1080p render,
-    # with the upscaler off. 96GB card has ample headroom for native-res rendering.
+    # Upscaler off + native 1:1 render scale (console build has no DLSS DLL;
+    # FSR-only). Texture settings stay at DEFAULT on purpose: the earlier
+    # "ultra everything" seed (texture_detail/streaming/ped budgets at ultra,
+    # 20 upgrades per frame) filled the game's ~4GB TileHeap to 98%+ and
+    # crashed the title after minutes of play. The GPU is shared with other
+    # workloads (LLM, ComfyUI), so keep the streaming footprint modest.
     sed -i "s/^upscaler = default/upscaler = off/" "$VODKA_SETTINGS"
     sed -i "s/^scaling_mode = default/scaling_mode = 1\/1/" "$VODKA_SETTINGS"
-    sed -i "s/^texture_detail = default/texture_detail = full/" "$VODKA_SETTINGS"
-    sed -i "s/^texture_streaming_quality = default/texture_streaming_quality = ultra/" "$VODKA_SETTINGS"
-    sed -i "s/^max_tex_upgrades_per_frame = default/max_tex_upgrades_per_frame = 20/" "$VODKA_SETTINGS"
-    sed -i "s/^ped_max_texture_quality = default/ped_max_texture_quality = ultra/" "$VODKA_SETTINGS"
-    sed -i "s/^ped_prop_max_texture_quality = default/ped_prop_max_texture_quality = ultra/" "$VODKA_SETTINGS"
-    sed -i "s/^subsurface_scatter_quality = default/subsurface_scatter_quality = ultra/" "$VODKA_SETTINGS"
-    sed -i "s/^hair_gpu_memory_budget = default/hair_gpu_memory_budget = ultra/" "$VODKA_SETTINGS"
 
     # Fix jagged clothing textures: enable anisotropic filtering (game defaults to 0)
     VODKA_XML="$HOME/.local/share/vodka/data/7952987A/storage/settings/settings.xml"
