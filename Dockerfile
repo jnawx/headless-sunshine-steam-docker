@@ -980,7 +980,9 @@ pkill -KILL -u "$GAMER_UID" -x steam 2>/dev/null || true
 VODKA_SETTINGS="$HOME/.local/share/vodka/data/7952987A/settings.ini"
 if [[ -f "$VODKA_SETTINGS" ]]; then
     sed -i "s/^upscaler = default/upscaler = dlss/" "$VODKA_SETTINGS"
-    sed -i "s/^upscaler_mode = default/upscaler_mode = quality/" "$VODKA_SETTINGS"
+    # DLAA (native) not Quality: Quality renders 720p internal which jags fine
+    # clothing/fabric detail. 96GB card has headroom for native-res DLSS.
+    sed -i "s/^upscaler_mode = default/upscaler_mode = native/" "$VODKA_SETTINGS"
     sed -i "s/^upscaler_sharpening = default/upscaler_sharpening = 0.3/" "$VODKA_SETTINGS"
     sed -i "s/^texture_detail = default/texture_detail = full/" "$VODKA_SETTINGS"
     sed -i "s/^texture_streaming_quality = default/texture_streaming_quality = ultra/" "$VODKA_SETTINGS"
