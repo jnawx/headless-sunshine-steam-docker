@@ -979,11 +979,13 @@ pkill -KILL -u "$GAMER_UID" -x steam 2>/dev/null || true
 # changes via the F10 in-game menu are never overwritten.
 VODKA_SETTINGS="$HOME/.local/share/vodka/data/7952987A/settings.ini"
 if [[ -f "$VODKA_SETTINGS" ]]; then
-    sed -i "s/^upscaler = default/upscaler = dlss/" "$VODKA_SETTINGS"
-    # DLAA (native) not Quality: Quality renders 720p internal which jags fine
-    # clothing/fabric detail. 96GB card has headroom for native-res DLSS.
-    sed -i "s/^upscaler_mode = default/upscaler_mode = native/" "$VODKA_SETTINGS"
-    sed -i "s/^upscaler_sharpening = default/upscaler_sharpening = 0.3/" "$VODKA_SETTINGS"
+    # This console build ships ONLY amd_fidelityfx (FSR) DLLs, no nvngx_dlss.dll,
+    # so upscaler=dlss is a no-op. The title also bakes in a 720p-internal TAAU
+    # render scale that upscaler settings cannot override. The real fix for jagged
+    # fine detail (clothing/fabric) is scaling_mode=1/1 -> true native 1080p render,
+    # with the upscaler off. 96GB card has ample headroom for native-res rendering.
+    sed -i "s/^upscaler = default/upscaler = off/" "$VODKA_SETTINGS"
+    sed -i "s/^scaling_mode = default/scaling_mode = 1\/1/" "$VODKA_SETTINGS"
     sed -i "s/^texture_detail = default/texture_detail = full/" "$VODKA_SETTINGS"
     sed -i "s/^texture_streaming_quality = default/texture_streaming_quality = ultra/" "$VODKA_SETTINGS"
     sed -i "s/^max_tex_upgrades_per_frame = default/max_tex_upgrades_per_frame = 20/" "$VODKA_SETTINGS"
@@ -991,7 +993,6 @@ if [[ -f "$VODKA_SETTINGS" ]]; then
     sed -i "s/^ped_prop_max_texture_quality = default/ped_prop_max_texture_quality = ultra/" "$VODKA_SETTINGS"
     sed -i "s/^subsurface_scatter_quality = default/subsurface_scatter_quality = ultra/" "$VODKA_SETTINGS"
     sed -i "s/^hair_gpu_memory_budget = default/hair_gpu_memory_budget = ultra/" "$VODKA_SETTINGS"
-    sed -i "s/^upscaler_sharpening = 0.3/upscaler_sharpening = 0.2/" "$VODKA_SETTINGS"
 
     # Fix jagged clothing textures: enable anisotropic filtering (game defaults to 0)
     VODKA_XML="$HOME/.local/share/vodka/data/7952987A/storage/settings/settings.xml"
