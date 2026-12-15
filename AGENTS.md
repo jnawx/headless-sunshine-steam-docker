@@ -45,3 +45,20 @@ Sunshine app `GTA6 (MiniVI Launcher)` → `/usr/bin/minivi-launcher` (native Lin
 - VODKA settings.ini location: ~/.local/share/vodka/data/<title-id>/settings.ini (persisted in DATA_DIR volume).
 - Shader prep syntax: run.sh --prepare full|balanced|fast GAME_DIR (NOT --prepare-mode).
 - F9 in-game shows VRAM usage and render/output sizes for debugging.
+
+## Jagged clothing textures (anisotropic filtering)
+- Symptom: jagged/aliasing artifacts specifically on clothes/fabric, even after shader prep.
+- Root cause: the title ships anisotropicFiltering=0 (off) in its settings.xml. Without
+  aniso filtering, high-frequency fabric patterns viewed at an angle shimmer/alias badly.
+  This is separate from the general texture-glitch fix above.
+- Fixes baked into the entrypoint seed block:
+  - settings.xml: anisotropicFiltering 0 -> 8 (the actual fix for jagged cloth).
+  - settings.ini: ped_max_texture_quality=ultra, ped_prop_max_texture_quality=ultra,
+    subsurface_scatter_quality=ultra (skin), hair_gpu_memory_budget=ultra.
+  - upscaler_sharpening reduced 0.3 -> 0.2 (less sharpening amplifies cloth aliasing).
+- Note: settings.xml lives in the game storage dir and is rewritten by the game on exit,
+  so the entrypoint re-applies the aniso fix every start. User in-game aniso changes would
+  be reverted to 8 on next boot; adjust the seed block if a different value is preferred.
+- If jagged cloth persists at aniso=8, the DLSS Quality upscaler (720p internal) may be
+  the limiter for fine fabric detail; try upscaler_mode=native (DLAA) to trade FPS for
+  cleanest fine-detail rendering on the 96GB card.

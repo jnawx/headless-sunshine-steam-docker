@@ -985,6 +985,17 @@ if [[ -f "$VODKA_SETTINGS" ]]; then
     sed -i "s/^texture_detail = default/texture_detail = full/" "$VODKA_SETTINGS"
     sed -i "s/^texture_streaming_quality = default/texture_streaming_quality = ultra/" "$VODKA_SETTINGS"
     sed -i "s/^max_tex_upgrades_per_frame = default/max_tex_upgrades_per_frame = 20/" "$VODKA_SETTINGS"
+    sed -i "s/^ped_max_texture_quality = default/ped_max_texture_quality = ultra/" "$VODKA_SETTINGS"
+    sed -i "s/^ped_prop_max_texture_quality = default/ped_prop_max_texture_quality = ultra/" "$VODKA_SETTINGS"
+    sed -i "s/^subsurface_scatter_quality = default/subsurface_scatter_quality = ultra/" "$VODKA_SETTINGS"
+    sed -i "s/^hair_gpu_memory_budget = default/hair_gpu_memory_budget = ultra/" "$VODKA_SETTINGS"
+    sed -i "s/^upscaler_sharpening = 0.3/upscaler_sharpening = 0.2/" "$VODKA_SETTINGS"
+
+    # Fix jagged clothing textures: enable anisotropic filtering (game defaults to 0)
+    VODKA_XML="$HOME/.local/share/vodka/data/7952987A/storage/settings/settings.xml"
+    if [[ -f "$VODKA_XML" ]]; then
+        sed -i 's/<anisotropicFiltering value="0"/<anisotropicFiltering value="8"/' "$VODKA_XML"
+    fi
 fi
 
 su - "$GAMER_USER" -c \
