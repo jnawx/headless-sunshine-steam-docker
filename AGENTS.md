@@ -17,12 +17,18 @@
 - A prefix created by the 32-bit loader refuses 64-bit apps ("is a 32-bit installation"). Prefixes must be initialized with the same loader bitness: `/usr/lib/wine/wine64 wineboot --init`.
 - `launch-wine` prefers `/usr/lib/wine/wine64` when present.
 
-## GTA6 (MiniXS) launch chain
-Sunshine app `GTA6 (MiniVI Launcher)` → `/usr/bin/minivi-launcher` (native Linux, dpkg `mini-xs-launcher` 0.2.21) → reads `~/.local/share/minixs-launcher/config.json` (`linux_runner.command` must be `/usr/lib/wine/wine64`) → runs `builds/v2.1.2/MiniXS.exe play` under wine64 with `WINEPREFIX=/games/WinePrefixes/GTA6`.
-- `MiniXS.exe play` needs `LARP_GAME_DIR` (set to `/games/CustomGames/GTA6/Game` in the Sunshine app env) or it exits "no title executable specified". `VICTORY_HOME=/games/CustomGames/GTA6` also set.
-- The game payload (`game_scarlett_master.exe`) is an Xbox Series X dump; it only runs through the MiniXS compatibility runtime (`play` subcommand), never directly.
-- Verified working up to title init (shader replacement, title DLL binding, input prompts). A later `larp::copyback` error ("no readback buffer ... WaterTarget") is a MiniXS runtime limitation, not a stack misconfiguration.
-- Launcher config dir must be seeded as `gamer` AFTER user creation in the Dockerfile (`install --owner=gamer` fails if the user doesn't exist yet).
+## GTA6 (VODKA) launch chain
+Sunshine app `GTA6 (VODKA / GE-Proton)` → `/usr/local/bin/launch-vodka /games/CustomGames/GTA6/Game --console series-s` → `/opt/vodka/vodka/linux/run.sh` (play mode, forwards `--execute`) → `vodka.exe run Z:\...\game_scarlett_master.exe` under GE-Proton 11-18 via umu-run (`VODKA_RUNNER=proton`, `PROTONPATH=/opt/ge-proton/GE-Proton11-18`).
+- The game payload (`game_scarlett_master.exe`) is an Xbox Series X dump; it only runs through the VODKA compatibility layer, never directly.
+- VODKA state (persisted in the DATA_DIR home volume): saves `~/.local/share/vodka/data` (`settings.ini` per TitleID `7952987A`), cache `~/.cache/vodka` (`last-run.log`, pipeline blobs), prefix `~/.local/share/vodka/proton`.
+- VODKA runtime DLLs live beside `vodka.exe` in `/opt/vodka/vodka/`: `dlss/` (nvngx_dlss, nvngx_dlssd), `streamline/` (sl.interposer, sl.dlss_g, sl.reflex...), `mfg/MFGUnlocker.dll`. VODKA auto-discovers them; `LARP_STREAMLINE_DIR`/`LARP_DLSS_PATH`/`LARP_MFG_UNLOCKER` env vars override (run.sh maps Linux→Windows paths).
+- On this host (RTX 3060, 12 GB) VODKA selects the NVIDIA adapter, makes the D3D12 device and runs Reflex. The old MiniVI/MiniXS launcher was removed from the stack in favour of VODKA; the running container carried dpkg `mini-xs-launcher` until the next rebuild.
+- Config dirs must be seeded as `gamer` AFTER user creation in the Dockerfile (`install --owner=gamer` fails if the user doesn't exist yet).
+
+## Sunshine apps (Sunlight interface)
+- Seeded from `sunshine-config/apps.json` → `/usr/local/share/headless-sunshine-steam/apps.json` → `~/.config/sunshine/apps.json`, but the entrypoint only installs it when the live file does NOT exist. The live file lives in the persistent home volume and survives rebuilds — to change the app list, edit it in the container (or delete it to re-seed) and restart Sunshine.
+- Intended app list: Desktop, Low Res Desktop, Steam Big Picture, Steam Desktop, GTA6 (VODKA / GE-Proton).
+
 ## Gamepad / controller input (virtualhid)
 - Sunshine virtual gamepad (ds5/x360 virtual pad for Moonlight controller input) uses **/dev/uhid**, NOT just /dev/uinput. Mouse/keyboard passthrough use uinput, so those worked while the gamepad was dead — a misleading symptom.
 - Symptom when /dev/uhid is missing: log shows "Gamepad ds5 is disabled due to No such file or directory" and NO virtual gamepad input device is ever created (only Mouse/Keyboard passthrough events appear).

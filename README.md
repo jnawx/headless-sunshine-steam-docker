@@ -37,7 +37,7 @@ Steam and Heroic are installed automatically (Steam is also bootstrapped/updated
 - Steam Big Picture / Gamepad UI
 - Heroic Desktop and Heroic Console Mode (controller-friendly UI)
 - `launch-wine` helper for folder + .exe games without a store front
-- VODKA + GE-Proton runtime for console-style GTA6/MiniVI titles (D3D12 via vkd3d-proton)
+- VODKA + GE-Proton runtime for console-style GTA6 titles (D3D12 via vkd3d-proton)
 - Automatic Steam bootstrap and client updates
 - Persistent Steam login, settings and Proton state
 - Persistent Sunshine configuration and pairing state
@@ -365,9 +365,9 @@ Notes:
 - The global prep command (client-resolution switching) runs for these apps
   too, so Moonlight resolution changes apply before launch.
 
-## VODKA titles (GTA6 / MiniVI)
+## VODKA titles (GTA6)
 
-Console-style titles that ship as a Windows `.exe` game tree (GTA6 / MiniVI,
+Console-style titles that ship as a Windows `.exe` game tree (GTA6,
 `game_scarlett_master.exe`) run through **VODKA** + **GE-Proton**, which supply
 Direct3D 12 via vkd3d-proton. The image bakes both in:
 

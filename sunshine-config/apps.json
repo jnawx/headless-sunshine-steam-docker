@@ -87,29 +87,6 @@
         },
         {
             "auto-detach": false,
-            "cmd": "/usr/bin/minivi-launcher",
-            "elevated": false,
-            "exclude-global-prep-cmd": false,
-            "exit-timeout": 5,
-            "image-path": "desktop.png",
-            "name": "GTA6 (MiniVI Launcher)",
-            "output": "",
-            "prep-cmd": [
-                {
-                    "do": "",
-                    "undo": ""
-                }
-            ],
-            "wait-all": true,
-            "env": {
-                "WINEPREFIX": "/games/WinePrefixes/GTA6",
-                "HOME": "/home/gamer",
-                "LARP_GAME_DIR": "/games/CustomGames/GTA6/Game",
-                "VICTORY_HOME": "/games/CustomGames/GTA6"
-            }
-        },
-        {
-            "auto-detach": false,
             "cmd": "/usr/local/bin/launch-vodka /games/CustomGames/GTA6/Game --console series-s",
             "elevated": false,
             "exclude-global-prep-cmd": false,

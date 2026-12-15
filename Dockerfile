@@ -4,11 +4,10 @@ FROM ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Pin Sunshine, Heroic, the MiniVI (GTA6) launcher, VODKA and GE-Proton for
+# Pin Sunshine, Heroic, VODKA and GE-Proton for
 # reproducible builds.
 ARG SUNSHINE_VERSION=v2026.516.143833
 ARG HEROIC_VERSION=v2.22.3
-ARG MINIVI_VERSION=v0.2.21
 ARG VODKA_VERSION=v0.7.3
 ARG GE_PROTON_VERSION=GE-Proton11-18
 # umu-launcher is not in the Ubuntu 24.04 archives; it is installed from the
@@ -85,7 +84,7 @@ RUN dpkg --add-architecture i386 \
         # Controller diagnostics
         joystick \
         \
-        # VODKA (GTA6/MiniVI runtime): umu-launcher drives GE-Proton, which
+        # VODKA (GTA6 Xbox console runtime): umu-launcher drives GE-Proton, which
         # provides D3D12 via vkd3d-proton. umu-launcher itself is installed
         # from its .deb release below (not in the Ubuntu archives). python3-xlib
         # is required by umu-run; cabextract is used by VODKA to install the
@@ -136,17 +135,6 @@ RUN ln -sf /opt/Heroic/heroic /usr/local/bin/heroic \
     done \
     && test -f /usr/share/sunshine/heroic.png
 
-# Install the native Linux MiniVI launcher (GTA6) from its official .deb.
-# The Windows .exe only runs through Wine and crashes on launch; the .deb
-# ships a native binary that Sunshine can run directly.
-RUN curl -fL \
-        "https://github.com/Androtim/MiniXS-Launcher/releases/download/${MINIVI_VERSION}/MiniXS-Launcher-linux-amd64.deb" \
-        -o /tmp/minivi.deb \
-    && apt-get update \
-    && apt-get install -y /tmp/minivi.deb \
-    && rm -f /tmp/minivi.deb \
-    && rm -rf /var/lib/apt/lists/*
-
 # Install umu-launcher from the official Open-Wine-Components .deb release.
 # It is not packaged in the Ubuntu 24.04 archives, but VODKA drives the GTA6
 # title through umu-run + GE-Proton, so it is required. Two .debs ship per
@@ -166,7 +154,7 @@ RUN curl -fL \
     && rm -f /tmp/umu-launcher.deb /tmp/python3-umu-launcher.deb \
     && rm -rf /var/lib/apt/lists/*
 
-# Install VODKA (the GTA6/MiniVI command-line runtime) and GE-Proton.
+# Install VODKA (the GTA6 console-layer command-line runtime) and GE-Proton.
 #
 # VODKA launches the Windows title through umu-launcher + GE-Proton, which
 # supplies Direct3D 12 via vkd3d-proton (the Ubuntu wine builtin d3d12.dll is
@@ -241,20 +229,16 @@ RUN set -eux; \
             gamer; \
     fi
 
-# Seed the MiniVI launcher's config dirs as gamer. Sunshine apps run as the
-# unprivileged gamer user, and the launcher stores state under
-# ~/.config/io.github.androtim.minivi-launcher and ~/.local/share/minixs-
-# launcher; creating them here avoids root-owned leftovers from a root test
-# run and matches how the Heroic config below is seeded. (Must come after the
-# gamer user exists, since install --owner resolves the user.)
+# Seed gamer's config/cache dirs as the unprivileged user. Sunshine apps run
+# as gamer; creating the dirs here avoids root-owned leftovers from a root
+# test run and matches how the Heroic config below is seeded. (Must come
+# after the gamer user exists, since install --owner resolves the user.)
 RUN install -d -o gamer -g gamer \
       /home/gamer/.config \
       /home/gamer/.local \
       /home/gamer/.local/share \
       /home/gamer/.local/state \
-      /home/gamer/.cache \
-      /home/gamer/.config/io.github.androtim.minivi-launcher \
-      /home/gamer/.local/share/minixs-launcher
+      /home/gamer/.cache
 
 WORKDIR /home/gamer
 
@@ -518,7 +502,7 @@ if [[ -z "$WINE_BIN" ]]; then
 fi
 
 # wineboot is idempotent: it initializes the prefix on first run and is a
-# fast no-op afterwards, so callers (the MiniVI launcher, direct use) always
+# fast no-op afterwards, so callers always
 # find a valid prefix without a separate init step.
 if ! WINEPREFIX="$PREFIX_DIR" "$WINE_BIN" wineboot --init >/dev/null 2>&1; then
     echo "launch-wine: failed to initialize prefix $PREFIX_DIR" >&2
@@ -531,7 +515,7 @@ EOF
 
 RUN chmod +x /usr/local/bin/launch-wine
 
-# VODKA launcher for the GTA6/MiniVI title. Wraps VODKA's run.sh in play
+# VODKA launcher for the GTA6 console title. Wraps VODKA's run.sh in play
 # mode (which forwards --execute to the title) with the environment the
 # container needs: PROTONPATH pinned to the baked GE-Proton, the proton
 # runner, the gamer home, and the headless X display. Point it at the game
