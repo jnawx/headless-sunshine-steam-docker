@@ -37,7 +37,7 @@
             "elevated": false,
             "exclude-global-prep-cmd": false,
             "exit-timeout": 15,
-            "image-path": "desktop.png",
+            "image-path": "gta6.png",
             "name": "GTA6 (VODKA / GE-Proton)",
             "output": "",
             "prep-cmd": [

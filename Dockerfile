@@ -200,6 +200,7 @@ RUN set -eux; \
     fi
 
 COPY --chmod=0644 sunshine-config/apps.json /usr/local/share/headless-sunshine-steam/apps.json
+COPY --chmod=0644 sunshine-config/images/ /usr/share/sunshine/
 COPY --chmod=0644 heroic-config.json /usr/local/share/headless-sunshine-steam/heroic-config.json
 
 # Create the user that owns the persistent home directory.
@@ -766,6 +767,15 @@ install -d \
     /run/user/1000
 
 generate-xorg-config
+
+# Drop stale X locks from an unclean shutdown/restart. Xorg refuses to start
+# with "Server is already active for display 0" if /tmp/.X0-lock survived a
+# crash (e.g. a container restart that killed Xorg uncleanly), which would
+# wedge the entrypoint in a restart loop. Only remove the lock when no live
+# X server owns the display.
+if [[ -e /tmp/.X0-lock ]] && ! DISPLAY=:0 xset q >/dev/null 2>&1; then
+    rm -f /tmp/.X0-lock /tmp/.X11-unix/X0
+fi
 
 Xorg :0 \
     -noreset \

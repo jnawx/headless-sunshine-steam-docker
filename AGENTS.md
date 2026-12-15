@@ -28,6 +28,8 @@ Sunshine app `GTA6 (VODKA / GE-Proton)` → `/usr/local/bin/launch-vodka /games/
 ## Sunshine apps (Sunlight interface)
 - Seeded from `sunshine-config/apps.json` → `/usr/local/share/headless-sunshine-steam/apps.json` → `~/.config/sunshine/apps.json`, but the entrypoint only installs it when the live file does NOT exist. The live file lives in the persistent home volume and survives rebuilds — to change the app list, edit it in the container (or delete it to re-seed) and restart Sunshine.
 - Intended app list: Desktop, Low Res Desktop, Steam Big Picture, GTA6 (VODKA / GE-Proton). Heroic and Steam Desktop apps were dropped on request; they remain installed in the image.
+- App icons live in `sunshine-config/images/` (e.g. `gta6.png`, official Rockstar Store cover art cropped square to 512px), COPY'd into `/usr/share/sunshine/` by the Dockerfile; apps.json references them via `image-path: gta6.png`.
+- The entrypoint removes a stale `/tmp/.X0-lock` before starting Xorg; without this an unclean container restart wedges the stack in a "Server is already active for display 0" restart loop.
 
 ## Gamepad / controller input (virtualhid)
 - Sunshine virtual gamepad (ds5/x360 virtual pad for Moonlight controller input) uses **/dev/uhid**, NOT just /dev/uinput. Mouse/keyboard passthrough use uinput, so those worked while the gamepad was dead — a misleading symptom.
