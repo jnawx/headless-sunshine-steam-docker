@@ -31,3 +31,17 @@ Sunshine app `GTA6 (MiniVI Launcher)` → `/usr/bin/minivi-launcher` (native Lin
   - Dockerfile entrypoint: the host /dev/uhid is crw------- root root, but Sunshine runs as gamer. add_device_group cannot help (uhid group is root and the 600 mode grants no write), so the entrypoint explicitly chowns /dev/uhid to gamer.
 - The virtual gamepad input device is created lazily on Moonlight client connect, not at startup — at idle you still only see Mouse/Keyboard passthrough events. Verify via the log (no ds5 error) and by connecting a client.
 - "gamepad = x360" in sunshine.conf selects the pad type; the default ds5 backend also needs /dev/uhid. Both gamepad and gamepad_driver=virtualhid are valid knobs.
+
+## Texture glitching / VODKA graphics settings
+- Symptom: textures "bugging out" (shimmer, wrong colors, pop-in, corruption) on first play.
+- Root causes (in order of likelihood):
+  1. Shader cache not pre-warmed — VODKA translates shaders on-the-fly; incomplete translation = garbage textures. Fix: run run.sh --prepare full /path/to/game before playing.
+  2. Default upscaler (TAAU at 720p internal) causes temporal instability during motion. Fix: switch to DLSS Quality on NVIDIA cards.
+  3. Texture streaming under pressure — game internal budget may be set for Series S (8GB) even on 96GB VRAM cards. Fix: texture_detail=full, texture_streaming_quality=ultra.
+- Settings baked into entrypoint (seed block after steam-register-library):
+  - upscaler = dlss, upscaler_mode = quality, upscaler_sharpening = 0.3
+  - texture_detail = full, texture_streaming_quality = ultra, max_tex_upgrades_per_frame = 20
+- The seed block only changes keys still at "default", so user F10 menu changes are never overwritten.
+- VODKA settings.ini location: ~/.local/share/vodka/data/<title-id>/settings.ini (persisted in DATA_DIR volume).
+- Shader prep syntax: run.sh --prepare full|balanced|fast GAME_DIR (NOT --prepare-mode).
+- F9 in-game shows VRAM usage and render/output sizes for debugging.
