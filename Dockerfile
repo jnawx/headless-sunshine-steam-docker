@@ -678,6 +678,20 @@ if [[ -e /dev/uhid ]]; then
     chown "$GAMER_USER:$GAMER_USER" /dev/uhid 2>/dev/null || chmod 0666 /dev/uhid 2>/dev/null || true
 fi
 
+# NVIDIA "caps" device nodes (/dev/nvidia-caps/nvidia-cap1, -cap2; misc major
+# 236) gate NVENC hardware encoding. The nvidia container runtime creates them
+# root:root with mode 000/444, and the device cgroup denies the major unless
+# compose.yaml allows it (device_cgroup_rules: "c 236:* rwm"). Even with the
+# cgroup rule, Sunshine runs as gamer (uid 1000) and cannot open the root-only
+# nodes, so NVENC's session open fails ("OpenEncodeSessionEx failed:
+# unsupported device") and Sunshine silently falls back to software x264
+# (~20fps at 1440p). Make the nodes usable by gamer, mirroring the /dev/uhid
+# handling above. Best-effort: a driver without caps nodes is a quiet no-op.
+for caps in /dev/nvidia-caps/nvidia-cap*; do
+    [[ -e "$caps" ]] || continue
+    chmod 0666 "$caps" 2>/dev/null || chown "$GAMER_USER:$GAMER_USER" "$caps" 2>/dev/null || true
+done
+
 for device in /dev/dri/card* /dev/dri/renderD*; do
     [[ -e "$device" ]] && add_device_group "$device"
 done

@@ -67,6 +67,17 @@ services:
       - "c 226:* rwm"
       # /dev/uhid is misc major 10, minor 239 on this host.
       - "c 10:239 rwm"
+      # NVIDIA "caps" nodes (/dev/nvidia-caps/nvidia-cap1, -cap2; misc major
+      # 236) gate NVENC hardware encoding. The nvidia container runtime
+      # creates them inside the container, but the device cgroup denies the
+      # major unless it is explicitly allowed here. This rule alone is not
+      # sufficient: the runtime creates the nodes root:root with mode 000/444,
+      # and Sunshine runs as gamer (uid 1000), so the container entrypoint
+      # also chmods them to 0666 (see Dockerfile). Both pieces are required;
+      # without them NVENC's session open fails ("OpenEncodeSessionEx failed:
+      # unsupported device") and Sunshine silently falls back to software
+      # x264 (~20fps at 1440p).
+      - "c 236:* rwm"
 
     cap_add:
       - SYS_NICE
