@@ -32,60 +32,6 @@
             "wait-all": true
         },
         {
-            "auto-detach": true,
-            "cmd": "",
-            "detached": [
-                "setsid env DISPLAY=:0 steam"
-            ],
-            "elevated": false,
-            "exclude-global-prep-cmd": false,
-            "exit-timeout": 5,
-            "image-path": "steam.png",
-            "name": "Steam Desktop",
-            "output": "",
-            "prep-cmd": [
-                {
-                    "do": "",
-                    "undo": ""
-                }
-            ],
-            "wait-all": true
-        },
-        {
-            "auto-detach": false,
-            "cmd": "/usr/local/bin/launch-heroic",
-            "elevated": false,
-            "exclude-global-prep-cmd": false,
-            "exit-timeout": 5,
-            "image-path": "heroic.png",
-            "name": "Heroic Desktop",
-            "output": "",
-            "prep-cmd": [
-                {
-                    "do": "",
-                    "undo": ""
-                }
-            ],
-            "wait-all": true
-        },
-        {
-            "auto-detach": false,
-            "cmd": "/usr/local/bin/launch-heroic --console",
-            "elevated": false,
-            "exclude-global-prep-cmd": false,
-            "exit-timeout": 5,
-            "image-path": "heroic.png",
-            "name": "Heroic Console Mode",
-            "output": "",
-            "prep-cmd": [
-                {
-                    "do": "",
-                    "undo": ""
-                }
-            ],
-            "wait-all": true
-        },
-        {
             "auto-detach": false,
             "cmd": "/usr/local/bin/launch-vodka /games/CustomGames/GTA6/Game --console series-s",
             "elevated": false,

@@ -27,7 +27,7 @@ Sunshine app `GTA6 (VODKA / GE-Proton)` → `/usr/local/bin/launch-vodka /games/
 
 ## Sunshine apps (Sunlight interface)
 - Seeded from `sunshine-config/apps.json` → `/usr/local/share/headless-sunshine-steam/apps.json` → `~/.config/sunshine/apps.json`, but the entrypoint only installs it when the live file does NOT exist. The live file lives in the persistent home volume and survives rebuilds — to change the app list, edit it in the container (or delete it to re-seed) and restart Sunshine.
-- Intended app list: Desktop, Low Res Desktop, Steam Big Picture, Steam Desktop, GTA6 (VODKA / GE-Proton).
+- Intended app list: Desktop, Low Res Desktop, Steam Big Picture, GTA6 (VODKA / GE-Proton). Heroic and Steam Desktop apps were dropped on request; they remain installed in the image.
 
 ## Gamepad / controller input (virtualhid)
 - Sunshine virtual gamepad (ds5/x360 virtual pad for Moonlight controller input) uses **/dev/uhid**, NOT just /dev/uinput. Mouse/keyboard passthrough use uinput, so those worked while the gamepad was dead — a misleading symptom.
